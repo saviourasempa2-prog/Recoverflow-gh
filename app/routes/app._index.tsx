@@ -74,7 +74,7 @@ export default function DashboardPage() {
             <Card>
               <div style={{ padding: 16 }}>
                 <Text as="h2" variant="headingMd">Getting started</Text>
-                <p>Choose a plan in Settings, then configure the channels you want to use. Recovery totals appear here as recovered orders are recorded.</p>
+                <p>Configure the recovery channels you want to use. Recovery totals appear here as recovered orders are recorded.</p>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                   <Badge tone="info">Store: {shop}</Badge>
                   <Badge tone="attention">Abandoned checkout tracking is not available yet</Badge>

@@ -21,12 +21,23 @@ async function getMerchantSession(request: Request) {
   return typeof cookie === "string" && cookie.length > 0 ? cookie : null;
 }
 
+function shopifyAdminLinks(shop: string) {
+  const shopHandle = shop.replace(/\.myshopify\.com$/i, "");
+  const appHandle = process.env.SHOPIFY_APP_HANDLE?.trim() || "recoverflow";
+  const storePath = encodeURIComponent(shopHandle);
+  return {
+    billingUrl: `https://admin.shopify.com/store/${storePath}/settings/billing`,
+    appUrl: `https://admin.shopify.com/store/${storePath}/apps/${encodeURIComponent(appHandle)}`,
+  };
+}
+
 export async function loader({ request }: LoaderFunctionArgs) {
   const shop = await getMerchantSession(request);
-  if (!shop) return json({ isAuthenticated: false, shop: null, plan: null });
+  if (!shop) return json({ isAuthenticated: false, shop: null, billingUrl: null, appUrl: null });
 
-  const plan = await getMerchantPlan(shop);
-  return json({ isAuthenticated: true, shop, plan });
+  // Keep the merchant view independent of RecoverFlow's local plan tables.
+  const { billingUrl, appUrl } = shopifyAdminLinks(shop);
+  return json({ isAuthenticated: true, shop, billingUrl, appUrl });
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -60,7 +71,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function MerchantRoute() {
-  const { isAuthenticated, shop, plan } = useLoaderData<typeof loader>();
+  const { isAuthenticated, shop, billingUrl, appUrl } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
 
@@ -96,10 +107,13 @@ export default function MerchantRoute() {
           </div>
           <Form method="post"><input type="hidden" name="_intent" value="logout" /><button type="submit" className="recoverflow-secondary-button">Sign out</button></Form>
         </div>
-        <section className="recoverflow-plan-card">
-          <p style={{ margin: 0 }}>Current plan</p>
-          <h2>{plan?.name ?? "No active plan"}</h2>
-          <p>{plan ? `${plan.commission_percent}% commission` : "Choose a plan from the Shopify app or configure the merchant database."}</p>
+        <section className="recoverflow-plan-card" aria-labelledby="billing-heading">
+          <h2 id="billing-heading">Billing &amp; Payment Method</h2>
+          <p>Manage your Shopify payment method and RecoverFlow plan securely in Shopify Admin. RecoverFlow does not collect card details.</p>
+          <div className="recoverflow-cta-row">
+            <a className="recoverflow-primary-button" href={billingUrl ?? "#"} target="_blank" rel="noreferrer">Manage payment method in Shopify</a>
+            <a className="recoverflow-secondary-button" href={appUrl ?? "#"} target="_blank" rel="noreferrer">Open RecoverFlow in Shopify Admin</a>
+          </div>
         </section>
       </div>
     </main>

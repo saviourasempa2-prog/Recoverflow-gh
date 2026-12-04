@@ -1,41 +1,19 @@
-import { json, redirect, type LoaderFunctionArgs } from "@remix-run/node";
+import { json, type LoaderFunctionArgs } from "@remix-run/node";
 import { AppProvider } from "@shopify/shopify-app-remix/react";
 import { Text } from "@shopify/polaris";
 import { Link, Outlet, useLoaderData, useLocation } from "@remix-run/react";
 import { authenticate } from "../shopify.server";
-import { getMerchantPlan } from "../db.server";
-
-function embeddedQuery(url: URL) {
-  const params = new URLSearchParams();
-  for (const key of ["shop", "host", "embedded"]) {
-    const value = url.searchParams.get(key);
-    if (value) params.set(key, value);
-  }
-  return params.toString();
-}
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const url = new URL(request.url);
   const { session } = await authenticate.admin(request);
-  const billingPath = url.pathname === "/app/billing" || url.pathname.startsWith("/app/billing/");
-  const settingsPath = url.pathname === "/app/settings" || url.pathname.startsWith("/app/settings/");
-  const currentPlan = await getMerchantPlan(session.shop);
-
-  // Keep the merchant in the embedded app and preserve Shopify's launch context.
-  if (!currentPlan && !billingPath && !settingsPath) {
-    const query = embeddedQuery(url);
-    throw redirect(`/app/settings${query ? `?${query}` : ""}`);
-  }
-
   return json({
     shop: session.shop,
-    currentPlanName: currentPlan?.name ?? null,
     apiKey: process.env.SHOPIFY_API_KEY || "",
   });
 }
 
 export default function AppLayout() {
-  const { shop, currentPlanName, apiKey } = useLoaderData<typeof loader>();
+  const { shop, apiKey } = useLoaderData<typeof loader>();
   const location = useLocation();
   const navItems = [
     { label: "Dashboard", to: "/app" },
@@ -52,7 +30,7 @@ export default function AppLayout() {
       <div className="recoverflow-shell">
         <aside className="recoverflow-sidebar" aria-label="RecoverFlow navigation">
           <div className="recoverflow-brand"><div className="recoverflow-logo" aria-hidden="true">↻</div><Text as="h2" variant="headingMd" tone="textInverted">RecoverFlow</Text></div>
-          <div className="recoverflow-shop-chip">{shop}{currentPlanName ? ` · ${currentPlanName}` : " · Choose a plan"}</div>
+          <div className="recoverflow-shop-chip">{shop}</div>
           <nav className="recoverflow-nav">
             {navItems.map((item) => (
               <Link key={item.to} to={item.to} className={`recoverflow-nav-link${active(item.to) ? " is-active" : ""}`} aria-current={active(item.to) ? "page" : undefined}>
