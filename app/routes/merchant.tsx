@@ -1,7 +1,6 @@
 import { json, redirect, type LoaderFunctionArgs, type ActionFunctionArgs } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation } from "@remix-run/react";
 import { createCookie } from "@remix-run/node";
-import { getMerchantPlan } from "../db.server";
 
 const merchantSessionCookie = createCookie("recoverflow_merchant_session", {
   httpOnly: true,
@@ -23,10 +22,9 @@ async function getMerchantSession(request: Request) {
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const shop = await getMerchantSession(request);
-  if (!shop) return json({ isAuthenticated: false, shop: null, plan: null });
+  if (!shop) return json({ isAuthenticated: false, shop: null });
 
-  const plan = await getMerchantPlan(shop);
-  return json({ isAuthenticated: true, shop, plan });
+  return json({ isAuthenticated: true, shop });
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -60,7 +58,7 @@ export async function action({ request }: ActionFunctionArgs) {
 }
 
 export default function MerchantRoute() {
-  const { isAuthenticated, shop, plan } = useLoaderData<typeof loader>();
+  const { isAuthenticated, shop } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
 
@@ -96,11 +94,6 @@ export default function MerchantRoute() {
           </div>
           <Form method="post"><input type="hidden" name="_intent" value="logout" /><button type="submit" className="recoverflow-secondary-button">Sign out</button></Form>
         </div>
-        <section className="recoverflow-plan-card">
-          <p style={{ margin: 0 }}>Current plan</p>
-          <h2>{plan?.name ?? "No active plan"}</h2>
-          <p>{plan ? `${plan.commission_percent}% commission` : "Choose a plan from the Shopify app or configure the merchant database."}</p>
-        </section>
       </div>
     </main>
   );
