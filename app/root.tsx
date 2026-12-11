@@ -1,5 +1,14 @@
 import type { LinksFunction } from "@remix-run/node";
-import { Links, LiveReload, Meta, Outlet, Scripts, ScrollRestoration } from "@remix-run/react";
+import {
+  isRouteErrorResponse,
+  Links,
+  LiveReload,
+  Meta,
+  Outlet,
+  Scripts,
+  ScrollRestoration,
+  useRouteError,
+} from "@remix-run/react";
 
 import appStylesHref from "./styles/app.css?url";
 
@@ -28,7 +37,6 @@ export default function AppRoot() {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
         <Meta />
         <Links />
       </head>
@@ -37,6 +45,35 @@ export default function AppRoot() {
         <ScrollRestoration />
         <Scripts />
         <LiveReload />
+      </body>
+    </html>
+  );
+}
+
+export function ErrorBoundary() {
+  const error = useRouteError();
+  const status = isRouteErrorResponse(error) ? error.status : null;
+
+  return (
+    <html lang="en">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>RecoverFlow could not load</title>
+        <Meta />
+        <Links />
+      </head>
+      <body>
+        <main role="alert" className="recoverflow-admin-shell">
+          <section className="recoverflow-admin-card">
+            <h1>RecoverFlow could not load</h1>
+            <p>
+              Close this view, reopen RecoverFlow from Shopify Admin, and try again.
+              {status ? ` Error status: ${status}.` : ""}
+            </p>
+          </section>
+        </main>
+        <Scripts />
       </body>
     </html>
   );
