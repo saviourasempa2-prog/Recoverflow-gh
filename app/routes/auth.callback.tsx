@@ -1,10 +1,9 @@
 import { redirect, type LoaderFunctionArgs } from "@remix-run/node";
+import { authenticate } from "../shopify.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const url = new URL(request.url);
-  const shop = url.searchParams.get("shop");
-
-  return redirect(shop ? `/app?shop=${encodeURIComponent(shop)}` : "/app");
+  const { session } = await authenticate.admin(request);
+  return redirect(`/app?shop=${encodeURIComponent(session.shop)}&embedded=1`);
 }
 
 export default function AuthCallbackRoute() {

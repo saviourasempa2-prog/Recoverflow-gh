@@ -1,7 +1,8 @@
 import { json, redirect, type LoaderFunctionArgs, type ActionFunctionArgs } from "@remix-run/node";
-import { Form, useActionData, useLoaderData, useNavigation } from "@remix-run/react";
+import { Form, useLoaderData, useNavigation } from "@remix-run/react";
 import { createCookie } from "@remix-run/node";
 import { getRecoveryDashboard, updateRecoverySettings } from "../recovery.server";
+import { normalizeShop } from "../shopify.server";
 
 const merchantSessionCookie = createCookie("recoverflow_merchant_session", {
   httpOnly: true, path: "/", sameSite: "lax", secure: process.env.NODE_ENV === "production", maxAge: 60 * 60 * 12,
@@ -12,8 +13,12 @@ async function getMerchantSession(request: Request) {
   return typeof cookie === "string" && cookie.length > 0 ? cookie : null;
 }
 export async function loader({ request }: LoaderFunctionArgs) {
+  const url = new URL(request.url);
+  if (url.searchParams.get("host") || url.searchParams.get("embedded") === "1") {
+    return redirect(`/app${url.search}`);
+  }
   const shop = await getMerchantSession(request);
-  if (!shop) return json({ isAuthenticated: false, shop: null, dashboard: null });
+  if (!shop) return redirect("/login");
   try { return json({ isAuthenticated: true, shop, dashboard: await getRecoveryDashboard(shop), error: null }); }
   catch (error) { console.error("Merchant dashboard load failed", error); return json({ isAuthenticated: true, shop, dashboard: null, error: "Connect the app database to load recovery data." }); }
 }
@@ -27,20 +32,13 @@ export async function action({ request }: ActionFunctionArgs) {
     await updateRecoverySettings(shop, { paused: String(formData.get("paused")) === "true", delayMinutes: Number(formData.get("delayMinutes") || 60) });
     return redirect("/merchant");
   }
-  if (intent !== "login") return json({ error: "Unknown action." }, { status: 400 });
-  const shop = String(formData.get("shop") ?? "").trim().toLowerCase();
-  const password = String(formData.get("password") ?? "");
-  const expectedShop = String(process.env.MERCHANT_SHOP ?? "").trim().toLowerCase();
-  const expectedPassword = String(process.env.MERCHANT_PASSWORD ?? "");
-  if (!expectedShop || !expectedPassword) return json({ error: "Merchant login is not configured." }, { status: 500 });
-  if (shop !== expectedShop || password !== expectedPassword) return json({ error: "Invalid merchant credentials." }, { status: 401 });
-  return redirect("/merchant", { headers: { "Set-Cookie": await merchantSessionCookie.serialize(expectedShop) } });
+  if (intent === "login") return redirect("/login");
+  return json({ error: "Unknown action." }, { status: 400 });
 }
 export default function MerchantRoute() {
   const { isAuthenticated, shop, dashboard, error } = useLoaderData<typeof loader>();
-  const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
-  if (!isAuthenticated) return <main className="recoverflow-admin-shell"><div className="recoverflow-admin-card recoverflow-admin-auth"><div className="recoverflow-badge">Merchant portal</div><h1>RecoverFlow Sign in</h1><p>Sign in outside Shopify Admin.</p>{actionData?.error ? <p role="alert" className="recoverflow-inline-error">{actionData.error}</p> : null}<Form method="post"><input type="hidden" name="_intent" value="login" /><label htmlFor="shop">Shop domain</label><input id="shop" name="shop" type="text" autoComplete="username" placeholder="store.myshopify.com" /><label htmlFor="password">Password</label><input id="password" name="password" type="password" autoComplete="current-password" /><button type="submit" className="recoverflow-primary-button full-width" disabled={navigation.state === "submitting"}>Sign in</button></Form></div></main>;
+  if (!isAuthenticated) return null;
   const metrics = dashboard?.metrics;
   return <main className="recoverflow-admin-shell"><div className="recoverflow-admin-card" style={{ width: "min(1200px, 100%)" }}>
     <div className="recoverflow-header-row"><div><div className="recoverflow-badge">Merchant portal</div><h1>RecoverFlow Merchant Dashboard</h1><p>{shop}</p></div><Form method="post"><input type="hidden" name="_intent" value="logout" /><button type="submit" className="recoverflow-secondary-button">Sign out</button></Form></div>

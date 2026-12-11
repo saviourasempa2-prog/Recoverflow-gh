@@ -31,6 +31,10 @@ export async function loader({ request }: LoaderFunctionArgs) {
     shop: session.shop,
     currentPlanName: currentPlan?.name ?? null,
     apiKey: process.env.SHOPIFY_API_KEY || "",
+  }, {
+    headers: {
+      "Content-Security-Policy": "frame-ancestors https://*.myshopify.com https://admin.shopify.com;",
+    },
   });
 }
 
@@ -51,7 +55,7 @@ export default function AppLayout() {
     <AppProvider isEmbeddedApp apiKey={apiKey}>
       <div className="recoverflow-shell">
         <aside className="recoverflow-sidebar" aria-label="RecoverFlow navigation">
-          <div className="recoverflow-brand"><div className="recoverflow-logo" aria-hidden="true">↻</div><Text as="h2" variant="headingMd" tone="textInverted">RecoverFlow</Text></div>
+          <div className="recoverflow-brand"><div className="recoverflow-logo" aria-hidden="true">↻</div><Text as="h2" variant="headingMd" tone="text-inverse">RecoverFlow</Text></div>
           <div className="recoverflow-shop-chip">{shop}{currentPlanName ? ` · ${currentPlanName}` : " · Choose a plan"}</div>
           <nav className="recoverflow-nav">
             {navItems.map((item) => (

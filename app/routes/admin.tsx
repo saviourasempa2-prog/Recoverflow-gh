@@ -19,7 +19,7 @@ const adminSessionCookie = createCookie("recoverflow_admin_session", {
 export async function loader({ request }: LoaderFunctionArgs) {
   const cookieValue = await adminSessionCookie.parse(request.headers.get("Cookie"));
   const isAuthenticated = cookieValue === "authenticated";
-  if (!isAuthenticated) return json({ isAuthenticated: false, stats: null });
+  if (!isAuthenticated) return json({ isAuthenticated: false, stats: null, dashboardError: null });
 
   try {
     const stats = await getAdminDashboardStats();

@@ -38,10 +38,12 @@ export async function action({ request }: ActionFunctionArgs) {
   const resultResponse = await admin.graphql(mutation, { variables: { name: "RecoverFlow Recovery Usage", returnUrl,
     lineItems: [{ plan: { appUsagePricingDetails: { cappedAmount: { amount: 100, currencyCode: currency }, terms: "RecoverFlow charges 0.25% of paid orders attributed to a RecoverFlow recovery SMS, up to 100 per 30-day billing period." } } }],
     test: process.env.NODE_ENV !== "production" } });
-  const body = await resultResponse.json();
+  const body: any = await resultResponse.json();
   const result = body?.data?.appSubscriptionCreate;
   if (body?.errors?.length || result?.userErrors?.length || !result?.confirmationUrl) {
-    const detail = [...(body?.errors || []), ...(result?.userErrors || [])].map((item: any) => item.message).join("; ");
+    const bodyErrors = Array.isArray(body?.errors) ? body.errors : [];
+    const userErrors = Array.isArray(result?.userErrors) ? result.userErrors : [];
+    const detail = [...bodyErrors, ...userErrors].map((item: { message?: string }) => item.message).filter(Boolean).join("; ");
     return json({ error: detail || "Shopify could not create the usage billing approval." }, { status: 400 });
   }
   return redirect(result.confirmationUrl);

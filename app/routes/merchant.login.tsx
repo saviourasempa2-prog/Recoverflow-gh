@@ -1,23 +1,11 @@
 import { redirect, type LoaderFunctionArgs } from "@remix-run/node";
-import { createCookie } from "@remix-run/node";
-
-const merchantSessionCookie = createCookie("recoverflow_merchant_session", {
-  httpOnly: true,
-  path: "/",
-  sameSite: "lax",
-  secure: process.env.NODE_ENV === "production",
-  maxAge: 60 * 60 * 12,
-  secrets: process.env.MERCHANT_SESSION_SECRET
-    ? [process.env.MERCHANT_SESSION_SECRET]
-    : process.env.MERCHANT_PASSWORD
-      ? [process.env.MERCHANT_PASSWORD]
-      : [],
-});
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const cookie = await merchantSessionCookie.parse(request.headers.get("Cookie"));
-  if (typeof cookie === "string" && cookie.length > 0) return redirect("/merchant");
-  return null;
+  const url = new URL(request.url);
+  if (url.searchParams.get("host") || url.searchParams.get("embedded") === "1") {
+    return redirect(`/app${url.search}`);
+  }
+  return redirect("/login");
 }
 
 export default function MerchantLoginRoute() {

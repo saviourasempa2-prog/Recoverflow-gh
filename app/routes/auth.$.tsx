@@ -1,17 +1,22 @@
 import { redirect, type LoaderFunctionArgs } from "@remix-run/node";
+import { authenticate, login, normalizeShop } from "../shopify.server";
 
 export async function loader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);
-  const shop = url.searchParams.get("shop");
 
   if (url.pathname === "/auth/login") {
-    return redirect(shop ? `/auth/login?shop=${encodeURIComponent(shop)}` : "/auth/install");
+    const shop = normalizeShop(url.searchParams.get("shop"));
+    if (!shop) return redirect("/login");
+    return login(request);
   }
 
   if (url.pathname === "/auth/callback") {
-    return redirect(shop ? `/app?shop=${encodeURIComponent(shop)}` : "/app");
+    const { session } = await authenticate.admin(request);
+    const shop = session.shop;
+    return redirect(`/app?shop=${encodeURIComponent(shop)}&embedded=1`);
   }
 
+  await authenticate.admin(request);
   return redirect("/app");
 }
 

@@ -61,7 +61,7 @@ export default function DashboardPage() {
         <p>SMS pending: {metrics.sms_pending} · Failed: {metrics.sms_failed}</p>
       </div></Card></div>
       <div style={{ marginTop: 20 }}><Card><div style={{ padding: 20 }}><Text as="h2" variant="headingMd">Recent checkouts</Text>
-        {carts.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", textAlign: "left" }}><thead><tr><th>Checkout</th><th>Customer contact</th><th>Total</th><th>Status</th><th>SMS</th><th>Created</th></tr></thead><tbody>{carts.map((cart) => <tr key={cart.checkout_id}><td>{cart.checkout_id}</td><td>{cart.phone || cart.email || "—"}{cart.sms_opt_in ? " · SMS opt-in" : " · No SMS consent"}</td><td>{cart.currency} {Number(cart.total).toFixed(2)}</td><td>{cart.status}</td><td>{cart.sms_status}</td><td>{new Date(cart.created_at).toLocaleString()}</td></tr>)}</tbody></table></div> : <p>No abandoned checkouts have been received yet.</p>}
+        {carts.length ? <div style={{ overflowX: "auto" }}><table style={{ width: "100%", textAlign: "left" }}><thead><tr><th>Checkout</th><th>Customer contact</th><th>Total</th><th>Status</th><th>SMS</th><th>Created</th></tr></thead><tbody>{carts.filter((cart) => cart !== null).map((cart) => <tr key={cart!.checkout_id}><td>{cart!.checkout_id}</td><td>{cart!.phone || cart!.email || "—"}{cart!.sms_opt_in ? " · SMS opt-in" : " · No SMS consent"}</td><td>{cart!.currency} {Number(cart!.total).toFixed(2)}</td><td>{cart!.status}</td><td>{cart!.sms_status}</td><td>{new Date(cart!.created_at).toLocaleString()}</td></tr>)}</tbody></table></div> : <p>No abandoned checkouts have been received yet.</p>}
       </div></Card></div>
     </> : null}
   </Page>;
