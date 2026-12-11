@@ -24,6 +24,22 @@ export const integrations = {
 
 const webhookRegistrationByShop = new Map<string, Promise<void>>();
 
+function webhookUserErrorMessages(result: unknown): string[] {
+  if (typeof result !== "object" || result === null || !("data" in result)) return [];
+  const data = result.data;
+  if (typeof data !== "object" || data === null) return [];
+
+  return Object.values(data).flatMap((mutation) => {
+    if (typeof mutation !== "object" || mutation === null || !("userErrors" in mutation) || !Array.isArray(mutation.userErrors)) {
+      return [];
+    }
+    return mutation.userErrors.flatMap((userError: unknown) => {
+      if (typeof userError !== "object" || userError === null || !("message" in userError)) return [];
+      return typeof userError.message === "string" ? [userError.message] : [];
+    });
+  });
+}
+
 export async function ensureShopWebhookSubscriptions(session: Session): Promise<void> {
   const existing = webhookRegistrationByShop.get(session.shop);
   if (existing) return existing;
@@ -31,9 +47,14 @@ export async function ensureShopWebhookSubscriptions(session: Session): Promise<
   const registration = shopify.registerWebhooks({ session }).then((results) => {
     if (!results) throw new Error("Shopify did not return webhook registration results.");
     const failures = Object.entries(results)
-      .flatMap(([topic, topicResults]) => topicResults.filter((result) => !result.success).map(() => topic));
+      .flatMap(([topic, topicResults]) => topicResults
+        .filter((result) => !result.success)
+        .map((result) => {
+          const messages = webhookUserErrorMessages(result.result);
+          return `${topic}: ${messages.join("; ") || "Shopify rejected the subscription without a reason."}`;
+        }));
     if (failures.length) {
-      throw new Error(`Shopify failed to register webhook topics: ${[...new Set(failures)].join(", ")}`);
+      throw new Error(`Shopify failed to register webhooks. ${failures.join(" | ")}`);
     }
   }).catch((error) => {
     webhookRegistrationByShop.delete(session.shop);

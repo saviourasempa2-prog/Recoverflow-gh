@@ -11,7 +11,9 @@ export async function loader({ request }: LoaderFunctionArgs) {
     await ensureShopWebhookSubscriptions(session);
   } catch (error) {
     console.error("Failed to ensure Shopify webhook subscriptions", error);
-    webhookError = "Shopify could not register checkout/order webhooks. Check the app scopes and reauthorize the app.";
+    webhookError = error instanceof Error
+      ? error.message.slice(0, 600)
+      : "Shopify could not register checkout/order webhooks. Check the app scopes and reauthorize the app.";
   }
 
   try {
@@ -59,9 +61,11 @@ export default function CartsPage() {
             <div style={{ padding: 20 }}>
               <Text as="h2" variant="headingMd">No abandoned checkouts received yet</Text>
               <p>New Shopify abandoned-checkout events will appear here after the webhook is active. Only shoppers with an eligible phone number and SMS consent can receive recovery texts.</p>
-              <Banner tone="info" title="Tracking is ready">
-                <p>Shopify sends abandoned-checkout events after a customer leaves checkout. Checkouts created before tracking was enabled will not appear retroactively.</p>
-              </Banner>
+              {!webhookError ? (
+                <Banner tone="info" title="Tracking is ready">
+                  <p>Shopify sends abandoned-checkout events after a customer leaves checkout. Checkouts created before tracking was enabled will not appear retroactively.</p>
+                </Banner>
+              ) : null}
             </div>
           </Card>
         ) : (
