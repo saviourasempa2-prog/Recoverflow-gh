@@ -2,9 +2,13 @@
 
 ## Required configuration
 
-- `DATABASE_URL`: persistent PostgreSQL database.
+- `DATABASE_URL`: persistent PostgreSQL database. Required in production for Shopify offline sessions and recovery data.
+- `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, and `SHOPIFY_APP_URL`: Shopify app credentials and the public HTTPS app origin. `SHOPIFY_APP_URL` must match the app URL configured in Shopify.
+- `SCOPES`: optional comma-separated Shopify scopes; defaults to `read_checkouts,write_checkouts,read_orders`.
 - `ARKESEL_API_KEY` and optionally `ARKESEL_SENDER_ID`: SMS provider credentials.
 - `RECOVERY_CRON_SECRET`: long random secret used to authorize the scheduled worker endpoint.
+
+The embedded app authenticates with Shopify App Bridge session tokens and Shopify token exchange; it does not use a merchant password. Keep the PostgreSQL session storage enabled so offline access tokens persist between requests and deploys.
 
 ## Shopify webhooks
 

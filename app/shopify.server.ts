@@ -3,6 +3,9 @@ import { MemorySessionStorage } from "@shopify/shopify-app-session-storage-memor
 import { PostgreSQLSessionStorage } from "@shopify/shopify-app-session-storage-postgresql";
 
 const databaseUrl = process.env.DATABASE_URL?.trim();
+if (!databaseUrl && process.env.NODE_ENV === "production") {
+  throw new Error("DATABASE_URL is required in production to persist Shopify offline sessions.");
+}
 const sessionStorage = databaseUrl
   ? new PostgreSQLSessionStorage(databaseUrl)
   : new MemorySessionStorage();
@@ -28,7 +31,11 @@ const shopify = shopifyApp({
   apiSecretKey: process.env.SHOPIFY_API_SECRET || "",
   appUrl,
   scopes: configuredScopes?.length ? configuredScopes : ["read_checkouts", "write_checkouts", "read_orders"],
+  isEmbeddedApp: true,
   authPathPrefix: "/auth",
+  future: {
+    unstable_newEmbeddedAuthStrategy: true,
+  },
   sessionStorage,
 });
 
