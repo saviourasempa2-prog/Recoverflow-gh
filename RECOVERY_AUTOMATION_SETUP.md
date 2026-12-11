@@ -12,11 +12,11 @@ The embedded app authenticates with Shopify App Bridge session tokens and Shopif
 
 ## Shopify webhooks
 
-RecoverFlow registers `checkouts/abandoned`, `orders/create`, and `orders/paid` webhooks after authentication and when the Abandoned carts page is opened. The app needs the `read_checkouts`, `read_orders`, and `write_webhooks` scopes. Reauthorize the app after changing scopes.
+RecoverFlow registers `checkouts/create`, `checkouts/update`, `orders/create`, and `orders/paid` webhooks after authentication and when the Abandoned carts page is opened. Checkout create/update events start or refresh the recovery delay; an order event cancels a pending message. SMS is scheduled only when the shopper has provided SMS consent. The app needs the `read_checkouts`, `read_orders`, and `write_webhooks` scopes. Reauthorize the app after changing scopes.
 
 The webhook handlers are:
 
-- `https://YOUR_APP_HOST/webhooks/checkouts/abandoned`
+- `https://YOUR_APP_HOST/webhooks/checkouts/abandoned` (checkout create/update)
 - `https://YOUR_APP_HOST/webhooks/orders/create`
 
 The handlers use Shopify's webhook authentication to validate each request signature.

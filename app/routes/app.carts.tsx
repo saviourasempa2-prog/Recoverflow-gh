@@ -59,11 +59,11 @@ export default function CartsPage() {
         {dashboard.carts.length === 0 ? (
           <Card>
             <div style={{ padding: 20 }}>
-              <Text as="h2" variant="headingMd">No abandoned checkouts received yet</Text>
-              <p>New Shopify abandoned-checkout events will appear here after the webhook is active. Only shoppers with an eligible phone number and SMS consent can receive recovery texts.</p>
+              <Text as="h2" variant="headingMd">No checkout activity received yet</Text>
+              <p>New checkouts appear here as customers start or update checkout. If they do not complete their purchase before the recovery delay, an SMS is scheduled only when they have provided SMS consent.</p>
               {!webhookError ? (
-                <Banner tone="info" title="Tracking is ready">
-                  <p>Shopify sends abandoned-checkout events after a customer leaves checkout. Checkouts created before tracking was enabled will not appear retroactively.</p>
+                <Banner tone="info" title="Checkout tracking is ready">
+                  <p>Orders cancel pending recovery messages. Checkouts created before tracking was enabled will not appear retroactively.</p>
                 </Banner>
               ) : null}
             </div>

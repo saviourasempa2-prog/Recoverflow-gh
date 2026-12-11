@@ -84,7 +84,11 @@ const shopify = shopifyApp({
     unstable_newEmbeddedAuthStrategy: true,
   },
   webhooks: {
-    CHECKOUTS_ABANDONED: {
+    CHECKOUTS_CREATE: {
+      deliveryMethod: DeliveryMethod.Http,
+      callbackUrl: "/webhooks/checkouts/abandoned",
+    },
+    CHECKOUTS_UPDATE: {
       deliveryMethod: DeliveryMethod.Http,
       callbackUrl: "/webhooks/checkouts/abandoned",
     },

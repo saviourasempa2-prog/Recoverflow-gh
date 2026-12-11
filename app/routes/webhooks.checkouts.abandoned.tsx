@@ -4,7 +4,9 @@ import { saveAbandonedCheckout } from "../recovery.server";
 
 export async function action({ request }: ActionFunctionArgs) {
   const { topic, shop, payload } = await authenticate.webhook(request);
-  if (topic !== "CHECKOUTS_ABANDONED") return json({ ok: true, ignored: true });
+  if (topic !== "CHECKOUTS_CREATE" && topic !== "CHECKOUTS_UPDATE") {
+    return json({ ok: true, ignored: true });
+  }
 
   const checkout = payload as any;
   const smsConsent = checkout.buyer_accepts_sms_marketing === true || checkout.customer?.sms_marketing_consent?.state === "SUBSCRIBED";
