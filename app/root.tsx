@@ -1,4 +1,5 @@
 import type { LinksFunction } from "@remix-run/node";
+import { boundary } from "@shopify/shopify-app-remix/server";
 import {
   isRouteErrorResponse,
   Links,
@@ -53,6 +54,28 @@ export default function AppRoot() {
 export function ErrorBoundary() {
   const error = useRouteError();
   const status = isRouteErrorResponse(error) ? error.status : null;
+
+  if (
+    isRouteErrorResponse(error) &&
+    error.status === 200 &&
+    typeof error.data === "string" &&
+    error.data.includes("data-api-key=") &&
+    error.data.includes("shopifycloud/app-bridge.js")
+  ) {
+    return (
+      <html lang="en">
+        <head>
+          <meta charSet="utf-8" />
+          <meta name="viewport" content="width=device-width, initial-scale=1" />
+          <Links />
+        </head>
+        <body>
+          {boundary.error(error)}
+          <Scripts />
+        </body>
+      </html>
+    );
+  }
 
   return (
     <html lang="en">
