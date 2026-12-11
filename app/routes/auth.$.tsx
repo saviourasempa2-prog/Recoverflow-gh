@@ -16,16 +16,6 @@ export async function loader({ request }: LoaderFunctionArgs) {
     return redirect(`/app?shop=${encodeURIComponent(shop)}&embedded=1`);
   }
 
-  if (url.pathname === "/auth/session-token" || url.pathname === "/auth/exit-iframe") {
-    try {
-      await authenticate.admin(request);
-    } catch (error) {
-      if (error instanceof Response && error.status === 200) return error;
-      throw error;
-    }
-    return redirect(`/app${url.search}`);
-  }
-
   await authenticate.admin(request);
   return redirect("/app");
 }
