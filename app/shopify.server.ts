@@ -1,4 +1,4 @@
-import { shopifyApp } from "@shopify/shopify-app-remix/server";
+import { DeliveryMethod, shopifyApp, type Session } from "@shopify/shopify-app-remix/server";
 import { MemorySessionStorage } from "@shopify/shopify-app-session-storage-memory";
 import { PostgreSQLSessionStorage } from "@shopify/shopify-app-session-storage-postgresql";
 
@@ -22,19 +22,68 @@ export const integrations = {
   arkeselEnabled: isConfigured(process.env.ARKESEL_API_KEY),
 };
 
+const webhookRegistrationByShop = new Map<string, Promise<void>>();
+
+export async function ensureShopWebhookSubscriptions(session: Session): Promise<void> {
+  const existing = webhookRegistrationByShop.get(session.shop);
+  if (existing) return existing;
+
+  const registration = shopify.registerWebhooks({ session }).then((results) => {
+    if (!results) throw new Error("Shopify did not return webhook registration results.");
+    const failures = Object.entries(results)
+      .flatMap(([topic, topicResults]) => topicResults.filter((result) => !result.success).map(() => topic));
+    if (failures.length) {
+      throw new Error(`Shopify failed to register webhook topics: ${[...new Set(failures)].join(", ")}`);
+    }
+  }).catch((error) => {
+    webhookRegistrationByShop.delete(session.shop);
+    throw error;
+  });
+
+  webhookRegistrationByShop.set(session.shop, registration);
+  return registration;
+}
+
 const configuredAppUrl = (process.env.SHOPIFY_APP_URL || process.env.APP_URL)?.trim();
 const appUrl = new URL(configuredAppUrl || "https://recoverflow-gh.onrender.com").origin;
 const configuredScopes = process.env.SCOPES?.split(",").map((scope) => scope.trim()).filter(Boolean);
+const scopes = [...new Set([
+  ...(configuredScopes?.length ? configuredScopes : ["read_checkouts", "write_checkouts", "read_orders"]),
+  "write_webhooks",
+])];
 
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY || "",
   apiSecretKey: process.env.SHOPIFY_API_SECRET || "",
   appUrl,
-  scopes: configuredScopes?.length ? configuredScopes : ["read_checkouts", "write_checkouts", "read_orders"],
+  scopes,
   isEmbeddedApp: true,
   authPathPrefix: "/auth",
   future: {
     unstable_newEmbeddedAuthStrategy: true,
+  },
+  webhooks: {
+    CHECKOUTS_ABANDONED: {
+      deliveryMethod: DeliveryMethod.Http,
+      callbackUrl: "/webhooks/checkouts/abandoned",
+    },
+    ORDERS_CREATE: {
+      deliveryMethod: DeliveryMethod.Http,
+      callbackUrl: "/webhooks/orders/create",
+    },
+    ORDERS_PAID: {
+      deliveryMethod: DeliveryMethod.Http,
+      callbackUrl: "/webhooks/orders/paid",
+    },
+  },
+  hooks: {
+    afterAuth: async ({ session }) => {
+      try {
+        await ensureShopWebhookSubscriptions(session);
+      } catch (error) {
+        console.error("Shopify webhook registration failed", error);
+      }
+    },
   },
   sessionStorage,
 });

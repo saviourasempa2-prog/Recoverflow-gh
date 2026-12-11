@@ -4,7 +4,7 @@
 
 - `DATABASE_URL`: persistent PostgreSQL database. Required in production for Shopify offline sessions and recovery data.
 - `SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`, and `SHOPIFY_APP_URL`: Shopify app credentials and the public HTTPS app origin. `SHOPIFY_APP_URL` must match the app URL configured in Shopify.
-- `SCOPES`: optional comma-separated Shopify scopes; defaults to `read_checkouts,write_checkouts,read_orders`.
+- `SCOPES`: optional comma-separated Shopify scopes; defaults to `read_checkouts,write_checkouts,read_orders,write_webhooks`.
 - `ARKESEL_API_KEY` and optionally `ARKESEL_SENDER_ID`: SMS provider credentials.
 - `RECOVERY_CRON_SECRET`: long random secret used to authorize the scheduled worker endpoint.
 
@@ -12,12 +12,14 @@ The embedded app authenticates with Shopify App Bridge session tokens and Shopif
 
 ## Shopify webhooks
 
-Configure Shopify to deliver the `checkouts/abandoned` and `orders/create` topics to:
+RecoverFlow registers `checkouts/abandoned`, `orders/create`, and `orders/paid` webhooks after authentication and when the Abandoned carts page is opened. The app needs the `read_checkouts`, `read_orders`, and `write_webhooks` scopes. Reauthorize the app after changing scopes.
+
+The webhook handlers are:
 
 - `https://YOUR_APP_HOST/webhooks/checkouts/abandoned`
 - `https://YOUR_APP_HOST/webhooks/orders/create`
 
-The handlers use Shopify's webhook authentication to validate the request signature. Ensure the app has the `read_checkouts` scope, reinstall/reauthorize after scope changes, and register these topics for each installed shop (or through the app's webhook configuration).
+The handlers use Shopify's webhook authentication to validate each request signature.
 
 The abandoned checkout payload must include an explicit SMS consent signal (`buyer_accepts_sms_marketing: true` or `customer.sms_marketing_consent.state: SUBSCRIBED`) for SMS to be scheduled. A phone number alone is not consent.
 
