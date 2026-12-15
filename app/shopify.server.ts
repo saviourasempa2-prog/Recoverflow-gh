@@ -23,6 +23,8 @@ export const integrations = {
 };
 
 const webhookRegistrationByShop = new Map<string, Promise<void>>();
+const protectedCustomerDataApproved =
+  ["1", "true", "yes"].includes(process.env.PROTECTED_CUSTOMER_DATA_APPROVED?.trim().toLowerCase() || "");
 
 function webhookUserErrorMessages(result: unknown): string[] {
   if (typeof result !== "object" || result === null || !("data" in result)) return [];
@@ -41,6 +43,12 @@ function webhookUserErrorMessages(result: unknown): string[] {
 }
 
 export async function ensureShopWebhookSubscriptions(session: Session): Promise<void> {
+  if (!protectedCustomerDataApproved) {
+    throw new Error(
+      "Protected customer data access is not approved in Shopify. Set PROTECTED_CUSTOMER_DATA_APPROVED=true in Render only after Shopify grants approval.",
+    );
+  }
+
   const existing = webhookRegistrationByShop.get(session.shop);
   if (existing) return existing;
 
@@ -84,21 +92,35 @@ const shopify = shopifyApp({
     unstable_newEmbeddedAuthStrategy: true,
   },
   webhooks: {
-    CHECKOUTS_CREATE: {
+    ...(protectedCustomerDataApproved ? {
+      CHECKOUTS_CREATE: {
+        deliveryMethod: DeliveryMethod.Http,
+        callbackUrl: "/webhooks/checkouts/abandoned",
+      },
+      CHECKOUTS_UPDATE: {
+        deliveryMethod: DeliveryMethod.Http,
+        callbackUrl: "/webhooks/checkouts/abandoned",
+      },
+      ORDERS_CREATE: {
+        deliveryMethod: DeliveryMethod.Http,
+        callbackUrl: "/webhooks/orders/create",
+      },
+      ORDERS_PAID: {
+        deliveryMethod: DeliveryMethod.Http,
+        callbackUrl: "/webhooks/orders/paid",
+      },
+    } : {}),
+    CUSTOMERS_DATA_REQUEST: {
       deliveryMethod: DeliveryMethod.Http,
-      callbackUrl: "/webhooks/checkouts/abandoned",
+      callbackUrl: "/webhooks/compliance/customers-data-request",
     },
-    CHECKOUTS_UPDATE: {
+    CUSTOMERS_REDACT: {
       deliveryMethod: DeliveryMethod.Http,
-      callbackUrl: "/webhooks/checkouts/abandoned",
+      callbackUrl: "/webhooks/compliance/customers-redact",
     },
-    ORDERS_CREATE: {
+    SHOP_REDACT: {
       deliveryMethod: DeliveryMethod.Http,
-      callbackUrl: "/webhooks/orders/create",
-    },
-    ORDERS_PAID: {
-      deliveryMethod: DeliveryMethod.Http,
-      callbackUrl: "/webhooks/orders/paid",
+      callbackUrl: "/webhooks/compliance/shop-redact",
     },
   },
   hooks: {

@@ -11,9 +11,13 @@ export async function loader({ request }: LoaderFunctionArgs) {
     await ensureShopWebhookSubscriptions(session);
   } catch (error) {
     console.error("Failed to ensure Shopify webhook subscriptions", error);
-    webhookError = error instanceof Error
-      ? error.message.slice(0, 600)
-      : "Shopify could not register checkout/order webhooks. Check the app scopes and reauthorize the app.";
+    if (error instanceof Error && error.message.includes("Protected customer data access")) {
+      webhookError = "Checkout and order tracking is paused until Shopify approves protected customer data access for this app.";
+    } else {
+      webhookError = error instanceof Error
+        ? error.message.slice(0, 600)
+        : "Shopify could not register checkout/order webhooks. Check the app scopes and reauthorize the app.";
+    }
   }
 
   try {
